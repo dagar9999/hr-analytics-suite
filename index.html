@@ -1,0 +1,762 @@
+<!DOCTYPE html>
+<html lang="en" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PeopleMetrics | Automated Attrition & Flight-Risk Engine</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'sans-serif'] },
+          colors: { brand: { 50: '#eef2ff', 500: '#6366f1', 600: '#4f46e5', 700: '#4338ca' } }
+        }
+      }
+    }
+  </script>
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+    .card-hover { transition: transform 0.15s ease, box-shadow 0.15s ease; }
+    .card-hover:hover { transform: translateY(-2px); box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.08); }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen">
+
+  <!-- Top Navigation -->
+  <header class="sticky top-0 z-30 bg-white/85 dark:bg-slate-900/85 backdrop-blur border-b border-slate-200 dark:border-slate-800">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-brand-600 flex items-center justify-center text-white font-bold text-lg shadow-sm">PM</div>
+        <div>
+          <h1 class="text-base font-bold leading-tight">PeopleMetrics <span class="text-brand-600 dark:text-brand-500" data-i18n="brandSub">Engine</span></h1>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400" data-i18n="tagline">Auto-Computed Attrition & Flight-Risk (SAP / API / Sheets / CSV)</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 sm:gap-2.5">
+        <!-- Language Switcher EN / DE -->
+        <div class="inline-flex rounded-lg border border-slate-200 dark:border-slate-700 p-0.5 bg-slate-100 dark:bg-slate-800 text-xs font-semibold">
+          <button id="langEN" class="px-2 py-1 rounded-md transition bg-white dark:bg-slate-700 shadow-sm text-brand-600 dark:text-brand-400">EN</button>
+          <button id="langDE" class="px-2 py-1 rounded-md transition text-slate-500 dark:text-slate-400">DE</button>
+        </div>
+
+        <span id="dataSourceBadge" class="hidden lg:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+          <span id="badgeText">Demo Master Data</span>
+        </span>
+        <button id="openDataModal" class="px-3 py-1.5 rounded-lg text-xs font-medium border border-brand-200 dark:border-brand-800 bg-brand-50 dark:bg-brand-950/50 text-brand-700 dark:text-brand-300 hover:bg-brand-100 dark:hover:bg-brand-900/60 transition" data-i18n="btnData">
+          SAP / API / Sheets
+        </button>
+        <button id="exportBtn" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-brand-600 hover:bg-brand-700 text-white transition shadow-sm" data-i18n="btnExport">
+          Export Report
+        </button>
+        <button id="themeToggle" class="p-2 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition" title="Toggle Theme">
+          <svg class="w-4 h-4 hidden dark:block" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m8.66-9h-1M4.34 12h-1m15.07-6.07l-.7.7M6.34 17.66l-.7.7m12.73 0l-.7-.7M6.34 6.34l-.7-.7M12 8a4 4 0 100 8 4 4 0 000-8z"/></svg>
+          <svg class="w-4 h-4 block dark:hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3a7 7 0 009.79 9.79z"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- Filter Bar -->
+    <section class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 flex flex-wrap items-end gap-4 shadow-sm">
+      <div class="flex-1 min-w-[160px]">
+        <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1" data-i18n="filterDept">Department</label>
+        <select id="deptFilter" class="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"></select>
+      </div>
+      <div class="flex-1 min-w-[160px]">
+        <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1" data-i18n="filterLoc">Location</label>
+        <select id="locFilter" class="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"></select>
+      </div>
+      <div class="flex-1 min-w-[160px]">
+        <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1" data-i18n="filterRisk">Flight-Risk Tier</label>
+        <select id="riskFilter" class="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+          <option value="All" data-i18n="allRisks">All Risk Levels</option>
+          <option value="High" data-i18n="optHigh">High Risk (>= 70%)</option>
+          <option value="Medium" data-i18n="optMed">Medium Risk (40-69%)</option>
+          <option value="Low" data-i18n="optLow">Low Risk (&lt; 40%)</option>
+        </select>
+      </div>
+      <button id="resetFilters" class="px-4 py-2 rounded-lg text-sm font-medium border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition" data-i18n="btnReset">Reset</button>
+    </section>
+
+    <!-- KPI Cards -->
+    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div class="card-hover bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm">
+        <p class="text-xs font-medium text-slate-500 dark:text-slate-400" data-i18n="kpiHCTitle">Active Employee Cohort</p>
+        <h2 id="kpiHeadcount" class="text-2xl font-bold mt-1">--</h2>
+        <p class="text-xs text-slate-500 mt-2" data-i18n="kpiHCSub">From raw HR master records</p>
+      </div>
+      <div class="card-hover bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm">
+        <p class="text-xs font-medium text-slate-500 dark:text-slate-400" data-i18n="kpiAttTitle">Projected Attrition Rate</p>
+        <h2 id="kpiAttrition" class="text-2xl font-bold text-rose-600 dark:text-rose-400 mt-1">--%</h2>
+        <p class="text-xs text-slate-500 mt-2" data-i18n="kpiAttSub">Auto-scored from risk factors</p>
+      </div>
+      <div class="card-hover bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm">
+        <p class="text-xs font-medium text-slate-500 dark:text-slate-400" data-i18n="kpiHighTitle">High Flight-Risk Employees</p>
+        <h2 id="kpiHighRisk" class="text-2xl font-bold text-amber-600 dark:text-amber-400 mt-1">--</h2>
+        <p class="text-xs text-slate-500 mt-2" data-i18n="kpiHighSub">Score >= 70 requires action</p>
+      </div>
+      <div class="card-hover bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm">
+        <p class="text-xs font-medium text-slate-500 dark:text-slate-400" data-i18n="kpiCostTitle">Est. Annual Replacement Cost</p>
+        <h2 id="kpiCost" class="text-2xl font-bold text-brand-600 dark:text-brand-400 mt-1">€--</h2>
+        <p class="text-xs text-slate-500 mt-2" data-i18n="kpiCostSub">1.5x base salary of high-risk</p>
+      </div>
+    </section>
+
+    <!-- Charts Grid -->
+    <section class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm">
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="text-sm font-semibold" data-i18n="chart1Title">Attrition Risk Distribution</h3>
+          <span class="text-xs text-slate-400" data-i18n="chart1Sub">Low / Medium / High</span>
+        </div>
+        <div class="h-64"><canvas id="distChart"></canvas></div>
+      </div>
+
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm">
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="text-sm font-semibold" data-i18n="chart2Title">Avg Flight-Risk Score by Department</h3>
+          <span class="text-xs text-slate-400" data-i18n="chart2Sub">0-100 Scale</span>
+        </div>
+        <div class="h-64"><canvas id="deptChart"></canvas></div>
+      </div>
+
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm">
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="text-sm font-semibold" data-i18n="chart3Title">Auto-Detected Exit Drivers</h3>
+          <span class="text-xs text-slate-400" data-i18n="chart3Sub">Primary Risk Factor</span>
+        </div>
+        <div class="h-64 flex items-center justify-center"><canvas id="driverChart"></canvas></div>
+      </div>
+
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm">
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="text-sm font-semibold" data-i18n="chart4Title">Risk Distribution by Tenure Cohort</h3>
+          <span class="text-xs text-slate-400" data-i18n="chart4Sub">Auto-calculated from Hire Date</span>
+        </div>
+        <div class="h-64"><canvas id="tenureChart"></canvas></div>
+      </div>
+    </section>
+
+    <!-- Employee Watchlist Table -->
+    <section class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+      <div class="p-5 border-b border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h3 class="text-sm font-semibold" data-i18n="tableTitle">Auto-Scored Flight-Risk Watchlist</h3>
+          <p class="text-xs text-slate-500 dark:text-slate-400" data-i18n="tableSub">All risk scores, drivers & actions are dynamically computed from raw HR fields.</p>
+        </div>
+        <input id="searchInput" type="text" placeholder="Search ID, dept, or driver..." class="w-full sm:w-64 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-sm">
+          <thead class="bg-slate-50 dark:bg-slate-800/60 text-xs uppercase text-slate-500 dark:text-slate-400">
+            <tr>
+              <th class="px-5 py-3" data-i18n="thId">Emp ID</th>
+              <th class="px-5 py-3" data-i18n="thDept">Department</th>
+              <th class="px-5 py-3" data-i18n="thLoc">Location</th>
+              <th class="px-5 py-3" data-i18n="thTenure">Tenure</th>
+              <th class="px-5 py-3" data-i18n="thCompa">Compa-Ratio</th>
+              <th class="px-5 py-3" data-i18n="thRisk">Risk Score</th>
+              <th class="px-5 py-3" data-i18n="thDriver">Primary Driver</th>
+              <th class="px-5 py-3" data-i18n="thAction">Recommended Action</th>
+            </tr>
+          </thead>
+          <tbody id="tableBody" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
+        </table>
+      </div>
+      <div id="emptyState" class="hidden p-8 text-center text-sm text-slate-500" data-i18n="emptyMsg">No matching records found.</div>
+    </section>
+
+    <footer class="text-center text-xs text-slate-400 pb-6" data-i18n="footer">
+      PeopleMetrics Engine • Rule-Based Predictive Scoring • Supports SAP SuccessFactors OData v2, REST API, Google Sheets & UTF-8 CSV • GDPR-Anonymized.
+    </footer>
+  </main>
+
+  <!-- Data Source Modal -->
+  <div id="dataModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 max-w-xl w-full p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-start justify-between">
+        <div>
+          <h2 class="text-lg font-bold" data-i18n="modalTitle">Connect Raw Employee Master Data</h2>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5" data-i18n="modalSub">Risk score, Compa-Ratio, tenure, driver & action are auto-calculated.</p>
+        </div>
+        <button id="closeDataModal" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 text-xl leading-none">&times;</button>
+      </div>
+
+      <!-- 1. SAP SuccessFactors OData v2 / REST API -->
+      <div class="p-4 rounded-xl border border-indigo-200 dark:border-indigo-900 bg-indigo-50/50 dark:bg-indigo-950/30 space-y-3">
+        <h3 class="text-sm font-semibold text-indigo-900 dark:text-indigo-200" data-i18n="mApiTitle">1. SAP SuccessFactors OData / REST API (JSON)</h3>
+        <p class="text-[11px] text-slate-600 dark:text-slate-400">
+          Auto-supports JSON arrays <code>[...]</code> and SAP OData v2 payloads <code>{ d: { results: [...] } }</code>.
+        </p>
+        <input id="apiUrlInput" type="url" placeholder="https://api12.successfactors.eu/odata/v2/EmpJob?$format=json" class="w-full rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-brand-500" />
+        <input id="apiTokenInput" type="password" placeholder="Optional OAuth2 Bearer Token / API Key" class="w-full rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-brand-500" />
+        <button id="syncApiBtn" class="w-full px-3 py-2 rounded-lg text-xs font-semibold bg-brand-600 hover:bg-brand-700 text-white transition" data-i18n="mApiBtn">Fetch Live from SAP / API</button>
+      </div>
+
+      <!-- 2. Google Sheets -->
+      <div class="p-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 space-y-3">
+        <h3 class="text-sm font-semibold" data-i18n="mSheetTitle">2. Connect Google Sheets (Published CSV URL)</h3>
+        <input id="sheetUrlInput" type="url" placeholder="https://docs.google.com/spreadsheets/d/e/.../pub?output=csv" class="w-full rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-brand-500" />
+        <button id="syncSheetBtn" class="w-full px-3 py-2 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white transition" data-i18n="mSheetBtn">Sync Live Google Sheet</button>
+      </div>
+
+      <!-- 3. Local CSV -->
+      <div class="p-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-semibold" data-i18n="mCsvTitle">3. Upload Raw Employee CSV</h3>
+          <button id="downloadTemplateBtn" class="text-xs font-medium text-brand-600 dark:text-brand-400 hover:underline" data-i18n="mCsvTpl">Download Raw Template</button>
+        </div>
+        <input id="csvFileInput" type="file" accept=".csv" class="block w-full text-xs text-slate-500 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-slate-700 file:text-white hover:file:bg-slate-800 cursor-pointer" />
+      </div>
+
+      <div class="flex items-center justify-between pt-1">
+        <button id="resetDemoBtn" class="px-3 py-1.5 rounded-lg text-xs font-medium border border-slate-300 dark:border-slate-600 hover:bg-slate-200 dark:hover:bg-slate-700 transition" data-i18n="mReset">Reset to Demo Data</button>
+        <p id="modalStatus" class="text-xs font-medium hidden"></p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const DEFAULT_API_URL = "";
+    const DEFAULT_SHEET_CSV_URL = "";
+
+    // --- i18n DICTIONARY (EN / DE) ---
+    const i18n = {
+      en: {
+        brandSub: "Engine",
+        tagline: "Auto-Computed Attrition & Flight-Risk (SAP / API / Sheets / CSV)",
+        btnData: "SAP / API / Sheets",
+        btnExport: "Export Report",
+        filterDept: "Department",
+        filterLoc: "Location",
+        filterRisk: "Flight-Risk Tier",
+        allDepts: "All Departments",
+        allLocs: "All Locations",
+        allRisks: "All Risk Levels",
+        optHigh: "High Risk (>= 70%)",
+        optMed: "Medium Risk (40-69%)",
+        optLow: "Low Risk (< 40%)",
+        btnReset: "Reset",
+        kpiHCTitle: "Active Employee Cohort",
+        kpiHCSub: "From raw HR master records",
+        kpiAttTitle: "Projected Attrition Rate",
+        kpiAttSub: "Auto-scored from risk factors",
+        kpiHighTitle: "High Flight-Risk Employees",
+        kpiHighSub: "Score >= 70 requires action",
+        kpiCostTitle: "Est. Annual Replacement Cost",
+        kpiCostSub: "1.5x base salary of high-risk",
+        chart1Title: "Attrition Risk Distribution",
+        chart1Sub: "Low / Medium / High",
+        chart2Title: "Avg Flight-Risk Score by Department",
+        chart2Sub: "0-100 Scale",
+        chart3Title: "Auto-Detected Exit Drivers",
+        chart3Sub: "Primary Risk Factor",
+        chart4Title: "Risk Distribution by Tenure Cohort",
+        chart4Sub: "Auto-calculated from Hire Date",
+        tableTitle: "Auto-Scored Flight-Risk Watchlist",
+        tableSub: "All risk scores, drivers & actions are dynamically computed from raw HR fields.",
+        searchPh: "Search ID, dept, or driver...",
+        thId: "Emp ID",
+        thDept: "Department",
+        thLoc: "Location",
+        thTenure: "Tenure",
+        thCompa: "Compa-Ratio",
+        thRisk: "Risk Score",
+        thDriver: "Primary Driver",
+        thAction: "Recommended Action",
+        emptyMsg: "No matching records found.",
+        footer: "PeopleMetrics Engine • Rule-Based Predictive Scoring • Supports SAP SuccessFactors OData v2, REST API, Google Sheets & UTF-8 CSV • GDPR-Anonymized.",
+        modalTitle: "Connect Raw Employee Master Data",
+        modalSub: "Risk score, Compa-Ratio, tenure, driver & action are auto-calculated.",
+        mApiTitle: "1. SAP SuccessFactors OData / REST API (JSON)",
+        mApiBtn: "Fetch Live from SAP / API",
+        mSheetTitle: "2. Connect Google Sheets (Published CSV URL)",
+        mSheetBtn: "Sync Live Google Sheet",
+        mCsvTitle: "3. Upload Raw Employee CSV",
+        mCsvTpl: "Download Raw Template",
+        mReset: "Reset to Demo Data",
+        tierHigh: "High", tierMedium: "Medium", tierLow: "Low",
+        distLabels: ["Low Risk (<40%)", "Medium Risk (40-69%)", "High Risk (>=70%)"],
+        driverMap: {
+          "Below-Market Pay": "Below-Market Pay",
+          "Workload / Burnout": "Workload / Burnout",
+          "Career Stagnation": "Career Stagnation",
+          "Onboarding Gap": "Onboarding Gap",
+          "Low Engagement": "Low Engagement",
+          "General Retention": "General Retention",
+          "Low Risk": "Low Risk"
+        },
+        actionMap: {
+          "Off-cycle salary adjustment": "Off-cycle salary adjustment",
+          "Rebalance workload & OT": "Rebalance workload & OT",
+          "Promotion / L&D roadmap": "Promotion / L&D roadmap",
+          "Assign mentor & check-in": "Assign mentor & check-in",
+          "Skip-level 1:1 alignment": "Skip-level 1:1 alignment",
+          "Standard engagement": "Standard engagement"
+        }
+      },
+      de: {
+        brandSub: "Analytics",
+        tagline: "Automatisierte Fluktuations- & Risikoanalyse (SAP / API / Sheets / CSV)",
+        btnData: "SAP / API / Sheets",
+        btnExport: "Bericht exportieren",
+        filterDept: "Abteilung",
+        filterLoc: "Standort",
+        filterRisk: "Fluktuationsrisiko",
+        allDepts: "Alle Abteilungen",
+        allLocs: "Alle Standorte",
+        allRisks: "Alle Risikostufen",
+        optHigh: "Hohes Risiko (>= 70%)",
+        optMed: "Mittleres Risiko (40-69%)",
+        optLow: "Geringes Risiko (< 40%)",
+        btnReset: "Zurücksetzen",
+        kpiHCTitle: "Aktive Mitarbeitende",
+        kpiHCSub: "Aus HR-Stammdaten",
+        kpiAttTitle: "Progn. Fluktuationsrate",
+        kpiAttSub: "Automatisch aus Faktoren berechnet",
+        kpiHighTitle: "Mitarbeitende mit hohem Risiko",
+        kpiHighSub: "Score >= 70 erfordert Handeln",
+        kpiCostTitle: "Gesch. Wiederbeschaffungskosten",
+        kpiCostSub: "1,5x Jahresgehalt (Hochrisiko)",
+        chart1Title: "Verteilung des Fluktuationsrisikos",
+        chart1Sub: "Gering / Mittel / Hoch",
+        chart2Title: "Ø Risiko-Score nach Abteilung",
+        chart2Sub: "Skala 0-100",
+        chart3Title: "Automatisch erkannte Risikotreiber",
+        chart3Sub: "Hauptfaktor",
+        chart4Title: "Risiko nach Betriebszugehörigkeit",
+        chart4Sub: "Aus Eintrittsdatum berechnet",
+        tableTitle: "Automatisch bewertete Watchlist",
+        tableSub: "Alle Risiko-Scores, Treiber & Maßnahmen werden dynamisch aus Rohdaten berechnet.",
+        searchPh: "ID, Abteilung oder Treiber suchen...",
+        thId: "Pers.-ID",
+        thDept: "Abteilung",
+        thLoc: "Standort",
+        thTenure: "Zugehörigkeit",
+        thCompa: "Compa-Ratio",
+        thRisk: "Risiko-Score",
+        thDriver: "Haupttreiber",
+        thAction: "Empfohlene Maßnahme",
+        emptyMsg: "Keine passenden Einträge gefunden.",
+        footer: "PeopleMetrics Engine • Regelbasiertes Predictive Scoring • Unterstützt SAP SuccessFactors OData v2, REST API, Google Sheets & UTF-8 CSV • DSGVO-anonymisiert.",
+        modalTitle: "HR-Stammdaten verbinden",
+        modalSub: "Risiko-Score, Compa-Ratio, Zugehörigkeit & Maßnahmen werden automatisch berechnet.",
+        mApiTitle: "1. SAP SuccessFactors OData / REST API (JSON)",
+        mApiBtn: "Live von SAP / API abrufen",
+        mSheetTitle: "2. Google Sheets verbinden (CSV-URL)",
+        mSheetBtn: "Google Sheet synchronisieren",
+        mCsvTitle: "3. Rohdaten-CSV hochladen",
+        mCsvTpl: "Muster-Vorlage laden",
+        mReset: "Auf Demo-Daten zurücksetzen",
+        tierHigh: "Hoch", tierMedium: "Mittel", tierLow: "Gering",
+        distLabels: ["Gering (<40%)", "Mittel (40-69%)", "Hoch (>=70%)"],
+        driverMap: {
+          "Below-Market Pay": "Unter Marktniveau",
+          "Workload / Burnout": "Überlastung / Burnout",
+          "Career Stagnation": "Karrierestagnation",
+          "Onboarding Gap": "Onboarding-Lücke",
+          "Low Engagement": "Geringes Engagement",
+          "General Retention": "Allgemeine Bindung",
+          "Low Risk": "Geringes Risiko"
+        },
+        actionMap: {
+          "Off-cycle salary adjustment": "Außerplanmäßige Gehaltsanpassung",
+          "Rebalance workload & OT": "Arbeitslast & Überstunden ausgleichen",
+          "Promotion / L&D roadmap": "Beförderung / Weiterbildungsplan",
+          "Assign mentor & check-in": "Mentor zuweisen & Check-in",
+          "Skip-level 1:1 alignment": "Skip-Level 1:1 Gespräch",
+          "Standard engagement": "Standard-Mitarbeiterbindung"
+        }
+      }
+    };
+
+    let currentLang = "en";
+    const t = (key) => i18n[currentLang][key] || key;
+
+    function applyLanguage(lang) {
+      currentLang = lang;
+      document.documentElement.lang = lang;
+
+      const activeCls = "bg-white dark:bg-slate-700 shadow-sm text-brand-600 dark:text-brand-400";
+      const inactiveCls = "text-slate-500 dark:text-slate-400";
+      document.getElementById("langEN").className = `px-2 py-1 rounded-md transition ${lang === "en" ? activeCls : inactiveCls}`;
+      document.getElementById("langDE").className = `px-2 py-1 rounded-md transition ${lang === "de" ? activeCls : inactiveCls}`;
+
+      document.querySelectorAll("[data-i18n]").forEach(el => {
+        const key = el.getAttribute("data-i18n");
+        if (typeof i18n[lang][key] === "string") el.textContent = i18n[lang][key];
+      });
+      document.getElementById("searchInput").placeholder = t("searchPh");
+
+      populateFilterDropdowns(true);
+      updateDashboard();
+    }
+
+    document.getElementById("langEN").addEventListener("click", () => applyLanguage("en"));
+    document.getElementById("langDE").addEventListener("click", () => applyLanguage("de"));
+
+    // Raw Employee Master Data
+    const demoRawEmployees = [
+      { id: "DE-1042", dept: "Engineering", loc: "Berlin", hireDate: "2025-03-10", salary: 78000, marketMedian: 91000, overtimeHrs: 14, monthsSincePromo: 21, engagement: 52 },
+      { id: "DE-1089", dept: "Sales", loc: "Munich", hireDate: "2023-08-01", salary: 72000, marketMedian: 79000, overtimeHrs: 24, monthsSincePromo: 26, engagement: 48 },
+      { id: "DE-1120", dept: "Operations", loc: "Hamburg", hireDate: "2026-06-15", salary: 58000, marketMedian: 61000, overtimeHrs: 8, monthsSincePromo: 6, engagement: 42 },
+      { id: "DE-1154", dept: "Engineering", loc: "Remote", hireDate: "2023-04-20", salary: 85000, marketMedian: 95000, overtimeHrs: 10, monthsSincePromo: 36, engagement: 55 },
+      { id: "DE-1192", dept: "Product", loc: "Berlin", hireDate: "2025-02-01", salary: 76000, marketMedian: 82000, overtimeHrs: 9, monthsSincePromo: 18, engagement: 64 },
+      { id: "DE-1208", dept: "HR & Finance", loc: "Munich", hireDate: "2020-11-12", salary: 68000, marketMedian: 66000, overtimeHrs: 3, monthsSincePromo: 14, engagement: 86 },
+      { id: "DE-1244", dept: "Sales", loc: "Hamburg", hireDate: "2025-05-05", salary: 69000, marketMedian: 82000, overtimeHrs: 18, monthsSincePromo: 19, engagement: 50 },
+      { id: "DE-1276", dept: "Operations", loc: "Berlin", hireDate: "2021-09-01", salary: 64000, marketMedian: 65000, overtimeHrs: 12, monthsSincePromo: 20, engagement: 71 },
+      { id: "DE-1301", dept: "Engineering", loc: "Munich", hireDate: "2023-01-15", salary: 92000, marketMedian: 88000, overtimeHrs: 4, monthsSincePromo: 10, engagement: 89 },
+      { id: "DE-1335", dept: "Product", loc: "Remote", hireDate: "2024-11-01", salary: 74000, marketMedian: 84000, overtimeHrs: 11, monthsSincePromo: 25, engagement: 60 },
+      { id: "DE-1369", dept: "HR & Finance", loc: "Berlin", hireDate: "2023-07-01", salary: 66000, marketMedian: 70000, overtimeHrs: 16, monthsSincePromo: 22, engagement: 65 },
+      { id: "DE-1402", dept: "Sales", loc: "Remote", hireDate: "2026-04-01", salary: 65000, marketMedian: 72000, overtimeHrs: 10, monthsSincePromo: 8, engagement: 54 },
+      { id: "DE-1438", dept: "Operations", loc: "Munich", hireDate: "2023-10-10", salary: 62000, marketMedian: 71000, overtimeHrs: 19, monthsSincePromo: 28, engagement: 46 },
+      { id: "DE-1470", dept: "Engineering", loc: "Hamburg", hireDate: "2019-06-01", salary: 88000, marketMedian: 87000, overtimeHrs: 5, monthsSincePromo: 15, engagement: 82 }
+    ];
+
+    function parseSapDate(val) {
+      if (!val) return "2024-01-01";
+      // Handle SAP OData v2 "/Date(1672531200000)/" format
+      const match = String(val).match(/\/Date\((\d+)\)\//);
+      if (match) return new Date(parseInt(match[1], 10)).toISOString().split("T")[0];
+      return val;
+    }
+
+    function computeEmployeeAnalytics(raw) {
+      const today = new Date();
+      const hire = new Date(parseSapDate(raw.hireDate) || today);
+      const tenureMonths = Math.max(0, (today.getFullYear() - hire.getFullYear()) * 12 + (today.getMonth() - hire.getMonth()));
+      const tenure = tenureMonths < 12 ? "< 1 yr" : tenureMonths < 24 ? "1-2 yrs" : tenureMonths < 48 ? "2-4 yrs" : "4+ yrs";
+
+      const salary = Number(raw.salary) || 60000;
+      const marketMedian = Number(raw.marketMedian) || salary;
+      const compaRatio = marketMedian > 0 ? salary / marketMedian : 1.0;
+      const overtimeHrs = Number(raw.overtimeHrs) || 0;
+      const monthsSincePromo = Number(raw.monthsSincePromo) || 0;
+      const engagement = Number(raw.engagement ?? 70);
+
+      const payRisk = compaRatio < 0.85 ? 35 : compaRatio < 0.90 ? 25 : compaRatio < 0.95 ? 12 : 0;
+      const burnoutRisk = overtimeHrs >= 20 ? 30 : overtimeHrs >= 15 ? 20 : overtimeHrs >= 10 ? 10 : 0;
+      const promoRisk = monthsSincePromo >= 30 ? 25 : monthsSincePromo >= 20 ? 15 : monthsSincePromo >= 15 ? 6 : 0;
+      const engageRisk = engagement < 50 ? 25 : engagement < 65 ? 15 : engagement < 75 ? 5 : 0;
+      const onboardingRisk = tenureMonths < 12 && engagement < 60 ? 20 : 0;
+
+      const totalRisk = Math.min(98, Math.max(5, payRisk + burnoutRisk + promoRisk + engageRisk + onboardingRisk));
+
+      const factors = [
+        { name: "Below-Market Pay", score: payRisk, action: "Off-cycle salary adjustment" },
+        { name: "Workload / Burnout", score: burnoutRisk, action: "Rebalance workload & OT" },
+        { name: "Career Stagnation", score: promoRisk, action: "Promotion / L&D roadmap" },
+        { name: "Onboarding Gap", score: onboardingRisk, action: "Assign mentor & check-in" },
+        { name: "Low Engagement", score: engageRisk, action: "Skip-level 1:1 alignment" }
+      ].sort((a, b) => b.score - a.score);
+
+      const driver = totalRisk < 40 ? "Low Risk" : (factors[0].score > 0 ? factors[0].name : "General Retention");
+      const action = totalRisk < 40 ? "Standard engagement" : factors[0].action;
+
+      return { ...raw, salary, compaRatio, tenure, risk: totalRisk, driver, action };
+    }
+
+    let employees = demoRawEmployees.map(computeEmployeeAnalytics);
+    let charts = {};
+
+    function parseCSV(text) {
+      const cleanText = text.replace(/^\uFEFF/, "").trim();
+      const lines = cleanText.split(/\r?\n/);
+      if (lines.length < 2) return [];
+      const headers = lines[0].split(",").map(h => h.trim().replace(/^"|"$/g, ""));
+      const splitLine = (line) => {
+        const res = []; let cur = "", inQuotes = false;
+        for (let i = 0; i < line.length; i++) {
+          const ch = line[i];
+          if (ch === '"') inQuotes = !inQuotes;
+          else if (ch === "," && !inQuotes) { res.push(cur.trim()); cur = ""; }
+          else cur += ch;
+        }
+        res.push(cur.trim());
+        return res;
+      };
+      return lines.slice(1).map(line => {
+        const cols = splitLine(line);
+        const obj = {};
+        headers.forEach((h, i) => obj[h] = (cols[i] || "").replace(/^"|"$/g, ""));
+        return obj;
+      }).filter(r => r.id || r.EmpID || r.userId || r.personIdExternal);
+    }
+
+    function loadDataset(rawArray, badgeLabel) {
+      employees = rawArray.map(r => computeEmployeeAnalytics({
+        // Maps CSV, generic REST JSON, and SAP SuccessFactors OData fields
+        id: r.id || r.EmpID || r.userId || r.personIdExternal || "N/A",
+        dept: r.dept || r.Department || r.department || "Other",
+        loc: r.loc || r.Location || r.location || "Remote",
+        hireDate: r.hireDate || r.HireDate || r.startDate || "2024-01-01",
+        salary: r.salary || r.Salary || r.annualizedSalary || r.baseSalary || 60000,
+        marketMedian: r.marketMedian || r.MarketMedian || r.payRangeMid || r.salary || r.annualizedSalary || 60000,
+        overtimeHrs: r.overtimeHrs || r.OvertimeHrs || 0,
+        monthsSincePromo: r.monthsSincePromo || r.MonthsSincePromo || 12,
+        engagement: r.engagement || r.Engagement || 70
+      }));
+      populateFilterDropdowns(false);
+      updateDashboard();
+      document.getElementById("badgeText").textContent = badgeLabel;
+    }
+
+    function populateFilterDropdowns(preserve = false) {
+      const deptSel = document.getElementById("deptFilter");
+      const locSel = document.getElementById("locFilter");
+      const prevD = deptSel.value, prevL = locSel.value;
+      const depts = [...new Set(employees.map(e => e.dept))].sort();
+      const locs = [...new Set(employees.map(e => e.loc))].sort();
+      deptSel.innerHTML = `<option value="All">${t("allDepts")}</option>` + depts.map(d => `<option value="${d}">${d}</option>`).join("");
+      locSel.innerHTML = `<option value="All">${t("allLocs")}</option>` + locs.map(l => `<option value="${l}">${l}</option>`).join("");
+      if (preserve && depts.includes(prevD)) deptSel.value = prevD;
+      if (preserve && locs.includes(prevL)) locSel.value = prevL;
+    }
+
+    const getRiskTier = (score) => score >= 70 ? "High" : score >= 40 ? "Medium" : "Low";
+    const getTierLabel = (tier) => t("tier" + tier);
+
+    function getFilteredData() {
+      const dept = document.getElementById("deptFilter").value;
+      const loc = document.getElementById("locFilter").value;
+      const risk = document.getElementById("riskFilter").value;
+      const search = document.getElementById("searchInput").value.toLowerCase();
+      return employees.filter(e =>
+        (dept === "All" || e.dept === dept) &&
+        (loc === "All" || e.loc === loc) &&
+        (risk === "All" || getRiskTier(e.risk) === risk) &&
+        (!search || e.id.toLowerCase().includes(search) || e.dept.toLowerCase().includes(search) || (i18n[currentLang].driverMap[e.driver] || e.driver).toLowerCase().includes(search))
+      );
+    }
+
+    function renderKPIs(data) {
+      const total = data.length;
+      const highList = data.filter(e => e.risk >= 70);
+      const avgRisk = total ? data.reduce((s, e) => s + e.risk, 0) / total : 0;
+      const estCost = highList.reduce((s, e) => s + e.salary * 1.5, 0);
+
+      document.getElementById("kpiHeadcount").textContent = total;
+      document.getElementById("kpiAttrition").textContent = (total ? ((avgRisk / 100) * 18.5).toFixed(1) : "0.0") + "%";
+      document.getElementById("kpiHighRisk").textContent = highList.length;
+      document.getElementById("kpiCost").textContent = "€" + Math.round(estCost).toLocaleString("de-DE");
+    }
+
+    function renderTable(data) {
+      const tbody = document.getElementById("tableBody");
+      const empty = document.getElementById("emptyState");
+      tbody.innerHTML = "";
+      if (data.length === 0) { empty.classList.remove("hidden"); return; }
+      empty.classList.add("hidden");
+
+      data.sort((a, b) => b.risk - a.risk).forEach(e => {
+        const tier = getRiskTier(e.risk);
+        const badge = tier === "High"
+          ? "bg-rose-100 text-rose-700 dark:bg-rose-950/70 dark:text-rose-300"
+          : tier === "Medium"
+          ? "bg-amber-100 text-amber-700 dark:bg-amber-950/70 dark:text-amber-300"
+          : "bg-emerald-100 text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300";
+
+        const tr = document.createElement("tr");
+        tr.className = "hover:bg-slate-50 dark:hover:bg-slate-800/40 transition";
+        tr.innerHTML = `
+          <td class="px-5 py-3 font-mono font-medium text-xs">${e.id}</td>
+          <td class="px-5 py-3">${e.dept}</td>
+          <td class="px-5 py-3">${e.loc}</td>
+          <td class="px-5 py-3">${e.tenure}</td>
+          <td class="px-5 py-3 ${e.compaRatio < 0.9 ? 'text-rose-600 dark:text-rose-400 font-semibold' : ''}">${(e.compaRatio * 100).toFixed(0)}%</td>
+          <td class="px-5 py-3"><span class="px-2.5 py-0.5 rounded-full text-xs font-semibold ${badge}">${e.risk}% (${getTierLabel(tier)})</span></td>
+          <td class="px-5 py-3 text-slate-600 dark:text-slate-300">${i18n[currentLang].driverMap[e.driver] || e.driver}</td>
+          <td class="px-5 py-3 text-xs font-medium text-brand-600 dark:text-brand-400">${i18n[currentLang].actionMap[e.action] || e.action}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function renderCharts(data) {
+      const isDark = document.documentElement.classList.contains("dark");
+      const textColor = isDark ? "#cbd5e1" : "#475569";
+      const gridColor = isDark ? "#1e293b" : "#e2e8f0";
+      Object.values(charts).forEach(c => c.destroy());
+
+      charts.dist = new Chart(document.getElementById("distChart"), {
+        type: "bar",
+        data: {
+          labels: i18n[currentLang].distLabels,
+          datasets: [{
+            data: [
+              data.filter(e => e.risk < 40).length,
+              data.filter(e => e.risk >= 40 && e.risk < 70).length,
+              data.filter(e => e.risk >= 70).length
+            ],
+            backgroundColor: ["#10b981", "#f59e0b", "#ef4444"],
+            borderRadius: 6
+          }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { ticks: { color: textColor }, grid: { display: false } }, y: { ticks: { color: textColor, stepSize: 1 }, grid: { color: gridColor } } } }
+      });
+
+      const depts = [...new Set(data.map(e => e.dept))];
+      charts.dept = new Chart(document.getElementById("deptChart"), {
+        type: "bar",
+        data: {
+          labels: depts,
+          datasets: [{
+            data: depts.map(d => { const s = data.filter(e => e.dept === d); return Math.round(s.reduce((a, b) => a + b.risk, 0) / s.length); }),
+            backgroundColor: "#6366f1",
+            borderRadius: 6
+          }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { ticks: { color: textColor }, grid: { display: false } }, y: { ticks: { color: textColor }, grid: { color: gridColor }, max: 100 } } }
+      });
+
+      const drivers = {};
+      data.forEach(e => {
+        if (e.driver !== "Low Risk") {
+          const label = i18n[currentLang].driverMap[e.driver] || e.driver;
+          drivers[label] = (drivers[label] || 0) + 1;
+        }
+      });
+      charts.driver = new Chart(document.getElementById("driverChart"), {
+        type: "doughnut",
+        data: { labels: Object.keys(drivers), datasets: [{ data: Object.values(drivers), backgroundColor: ["#ef4444", "#f59e0b", "#6366f1", "#10b981", "#ec4899"] }] },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: "right", labels: { color: textColor, boxWidth: 12 } } } }
+      });
+
+      const cohorts = ["< 1 yr", "1-2 yrs", "2-4 yrs", "4+ yrs"];
+      charts.tenure = new Chart(document.getElementById("tenureChart"), {
+        type: "bar",
+        data: {
+          labels: cohorts,
+          datasets: [
+            { label: t("tierHigh"), data: cohorts.map(c => data.filter(e => e.tenure === c && e.risk >= 70).length), backgroundColor: "#ef4444", borderRadius: 4 },
+            { label: t("tierMedium"), data: cohorts.map(c => data.filter(e => e.tenure === c && e.risk >= 40 && e.risk < 70).length), backgroundColor: "#f59e0b", borderRadius: 4 },
+            { label: t("tierLow"), data: cohorts.map(c => data.filter(e => e.tenure === c && e.risk < 40).length), backgroundColor: "#10b981", borderRadius: 4 }
+          ]
+        },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: textColor, boxWidth: 12 } } }, scales: { x: { stacked: true, ticks: { color: textColor }, grid: { display: false } }, y: { stacked: true, ticks: { color: textColor, stepSize: 1 }, grid: { color: gridColor } } } }
+      });
+    }
+
+    function updateDashboard() {
+      const f = getFilteredData();
+      renderKPIs(f); renderTable(f); renderCharts(f);
+    }
+
+    function showStatus(msg, isError = false) {
+      const el = document.getElementById("modalStatus");
+      el.textContent = msg;
+      el.className = `text-xs font-medium ${isError ? "text-rose-500" : "text-emerald-600 dark:text-emerald-400"}`;
+      el.classList.remove("hidden");
+    }
+
+    const modal = document.getElementById("dataModal");
+    document.getElementById("openDataModal").addEventListener("click", () => modal.classList.remove("hidden"));
+    document.getElementById("closeDataModal").addEventListener("click", () => modal.classList.add("hidden"));
+    modal.addEventListener("click", (e) => { if (e.target === modal) modal.classList.add("hidden"); });
+
+    // SAP SuccessFactors OData v2 / REST API Fetch
+    async function fetchFromApi(url, token = "") {
+      try {
+        showStatus("Connecting to SAP / API...");
+        const headers = token ? { Authorization: `Bearer ${token}`, Accept: "application/json" } : { Accept: "application/json" };
+        const res = await fetch(url, { headers });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const json = await res.json();
+        const rows = Array.isArray(json) ? json : (json?.d?.results || json?.value || json?.data || json?.employees || []);
+        if (!rows.length) throw new Error("Empty payload");
+        loadDataset(rows, "Live SAP / API");
+        showStatus(`Loaded ${rows.length} records!`);
+      } catch {
+        showStatus("API error. Verify CORS, endpoint URL & token.", true);
+      }
+    }
+    document.getElementById("syncApiBtn").addEventListener("click", () => {
+      const url = document.getElementById("apiUrlInput").value.trim();
+      const token = document.getElementById("apiTokenInput").value.trim();
+      if (!url) return showStatus("Enter a valid SAP / API URL.", true);
+      fetchFromApi(url, token);
+    });
+
+    async function fetchFromSheet(url) {
+      try {
+        showStatus("Fetching Sheet...");
+        const res = await fetch(url);
+        const rows = parseCSV(await res.text());
+        if (!rows.length) throw new Error("Invalid CSV");
+        loadDataset(rows, "Live Google Sheet");
+        showStatus(`Synced ${rows.length} records!`);
+      } catch { showStatus("Failed. Ensure Sheet is Published as CSV.", true); }
+    }
+    document.getElementById("syncSheetBtn").addEventListener("click", () => {
+      const url = document.getElementById("sheetUrlInput").value.trim();
+      if (!url) return showStatus("Paste a published CSV URL.", true);
+      fetchFromSheet(url);
+    });
+
+    document.getElementById("csvFileInput").addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const rows = parseCSV(ev.target.result);
+        if (!rows.length) return showStatus("Invalid CSV format.", true);
+        loadDataset(rows, `CSV: ${file.name}`);
+        showStatus(`Loaded ${rows.length} records!`);
+      };
+      reader.readAsText(file);
+    });
+
+    document.getElementById("downloadTemplateBtn").addEventListener("click", () => {
+      const header = "id,dept,loc,hireDate,salary,marketMedian,overtimeHrs,monthsSincePromo,engagement";
+      const rows = demoRawEmployees.slice(0, 5).map(r => [r.id, r.dept, r.loc, r.hireDate, r.salary, r.marketMedian, r.overtimeHrs, r.monthsSincePromo, r.engagement].join(","));
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob(["\uFEFF" + [header, ...rows].join("\n")], { type: "text/csv;charset=utf-8;" }));
+      a.download = "raw_employee_master_template.csv";
+      a.click();
+    });
+
+    document.getElementById("resetDemoBtn").addEventListener("click", () => {
+      loadDataset(demoRawEmployees, "Demo Master Data");
+      showStatus("Reset to demo data.");
+    });
+
+    document.getElementById("exportBtn").addEventListener("click", () => {
+      const header = "id,dept,loc,tenure,salary,compaRatio,risk,driver,action";
+      const rows = getFilteredData().map(r => [r.id, r.dept, r.loc, r.tenure, r.salary, r.compaRatio.toFixed(2), r.risk, `"${r.driver}"`, `"${r.action}"`].join(","));
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob(["\uFEFF" + [header, ...rows].join("\n")], { type: "text/csv;charset=utf-8;" }));
+      a.download = "attrition_computed_report.csv";
+      a.click();
+    });
+
+    ["deptFilter", "locFilter", "riskFilter"].forEach(id => document.getElementById(id).addEventListener("change", updateDashboard));
+    document.getElementById("searchInput").addEventListener("input", () => renderTable(getFilteredData()));
+    document.getElementById("resetFilters").addEventListener("click", () => {
+      document.getElementById("deptFilter").value = "All";
+      document.getElementById("locFilter").value = "All";
+      document.getElementById("riskFilter").value = "All";
+      document.getElementById("searchInput").value = "";
+      updateDashboard();
+    });
+    document.getElementById("themeToggle").addEventListener("click", () => {
+      document.documentElement.classList.toggle("dark");
+      renderCharts(getFilteredData());
+    });
+
+    // Init
+    populateFilterDropdowns(false);
+    if (DEFAULT_API_URL) fetchFromApi(DEFAULT_API_URL);
+    else if (DEFAULT_SHEET_CSV_URL) fetchFromSheet(DEFAULT_SHEET_CSV_URL);
+    else updateDashboard();
+  </script>
+</body>
+</html>

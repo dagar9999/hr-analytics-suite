@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="en" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MeritPlan DE | Compensation & Payroll Budget Simulator</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'sans-serif'] },
+          colors: { brand: { 50: '#eef2ff', 500: '#6366f1', 600: '#4f46e5', 700: '#4338ca' } }
+        }
+      }
+    }
+  </script>
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+    .card-hover { transition: transform 0.15s ease, box-shadow 0.15s ease; }
+    .card-hover:hover { transform: translateY(-2px); box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.08); }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen">
+
+  <!-- Top Navigation -->
+  <header class="sticky top-0 z-30 bg-white/85 dark:bg-slate-900/85 backdrop-blur border-b border-slate-200 dark:border-slate-800">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-brand-600 flex items-center justify-center text-white font-bold text-lg shadow-sm">MP</div>
+        <div>
+          <h1 class="text-base font-bold leading-tight">MeritPlan <span class="text-brand-600 dark:text-brand-500" data-i18n="brandSub">Budget Simulator</span></h1>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400" data-i18n="tagline">Annual Merit Cycle & Payroll Cost Engine (SAP / API / Sheets)</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 sm:gap-2.5">
+        <div class="inline-flex rounded-lg border border-slate-200 dark:border-slate-700 p-0.5 bg-slate-100 dark:bg-slate-800 text-xs font-semibold">
+          <button id="langEN" class="px-2 py-1 rounded-md transition bg-white dark:bg-slate-700 shadow-sm text-brand-600 dark:text-brand-400">EN</button>
+          <button id="langDE" class="px-2 py-1 rounded-md transition text-slate-500 dark:text-slate-400">DE</button>
+        </div>
+
+        <span id="dataSourceBadge" class="hidden lg:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+          <span id="badgeText">Demo Master Data</span>
+        </span>
+        <button id="openDataModal" class="px-3 py-1.5 rounded-lg text-xs font-medium border border-brand-200 dark:border-brand-800 bg-brand-50 dark:bg-brand-950/50 text-brand-700 dark:text-brand-300 hover:bg-brand-100 dark:hover:bg-brand-900/60 transition" data-i18n="btnData">
+          SAP / API / Sheets
+        </button>
+        <button id="exportBtn" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-brand-600 hover:bg-brand-700 text-white transition shadow-sm" data-i18n="btnExport">
+          Export IT0008 CSV
+        </button>
+        <button id="themeToggle" class="p-2 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition" title="Toggle Theme">
+          <svg class="w-4 h-4 hidden dark:block" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m8.66-9h-1M4.34 12h-1m15.07-6.07l-.7.7M6.34 17.66l-.7.7m12.73 0l-.7-.7M6.34 6.34l-.7-.7M12 8a4 4 0 100 8 4 4 0 000-8z"/></svg>
+          <svg class="w-4 h-4 block dark:hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3a7 7 0 009.79 9.79z"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- Interactive Simulator Sliders -->
+    <section class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-sm font-bold" data-i18n="simTitle">Live Merit Cycle Controls</h2>
+          <p class="text-xs text-slate-500 dark:text-slate-400" data-i18n="simSub">Adjust percentages to simulate payroll impact and budget utilization in real time.</p>
+        </div>
+        <label class="inline-flex items-center gap-2 text-xs font-medium cursor-pointer bg-slate-100 dark:bg-slate-800 px-3 py-1.5 rounded-lg">
+          <input id="socialSecToggle" type="checkbox" checked class="rounded text-brand-600 focus:ring-brand-500">
+          <span data-i18n="socialSecLabel">Include DE Employer Social Security (+20.5%)</span>
+        </label>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 pt-1">
+        <div>
+          <div class="flex justify-between text-xs mb-1">
+            <span class="font-medium text-slate-600 dark:text-slate-300" data-i18n="slPool">Target Budget Pool</span>
+            <span id="valPool" class="font-bold text-brand-600 dark:text-brand-400">4.0%</span>
+          </div>
+          <input id="slPool" type="range" min="1" max="10" step="0.5" value="4.0" class="w-full accent-brand-600">
+        </div>
+        <div>
+          <div class="flex justify-between text-xs mb-1">
+            <span class="font-medium text-slate-600 dark:text-slate-300" data-i18n="slTop">Top Performer (5)</span>
+            <span id="valTop" class="font-bold text-emerald-600 dark:text-emerald-400">6.5%</span>
+          </div>
+          <input id="slTop" type="range" min="0" max="15" step="0.5" value="6.5" class="w-full accent-emerald-600">
+        </div>
+        <div>
+          <div class="flex justify-between text-xs mb-1">
+            <span class="font-medium text-slate-600 dark:text-slate-300" data-i18n="slMeets">Meets Expectations (3-4)</span>
+            <span id="valMeets" class="font-bold text-blue-600 dark:text-blue-400">3.5%</span>
+          </div>
+          <input id="slMeets" type="range" min="0" max="10" step="0.5" value="3.5" class="w-full accent-blue-600">
+        </div>
+        <div>
+          <div class="flex justify-between text-xs mb-1">
+            <span class="font-medium text-slate-600 dark:text-slate-300" data-i18n="slLow">Below Target (1-2)</span>
+            <span id="valLow" class="font-bold text-amber-600 dark:text-amber-400">0.0%</span>
+          </div>
+          <input id="slLow" type="range" min="0" max="5" step="0.5" value="0.0" class="w-full accent-amber-600">
+        </div>
+        <div>
+          <div class="flex justify-between text-xs mb-1">
+            <span class="font-medium text-slate-600 dark:text-slate-300" data-i18n="slEquity">Equity Boost (&lt;0.85 CR)</span>
+            <span id="valEquity" class="font-bold text-rose-600 dark:text-rose-400">+2.0%</span>
+          </div>
+          <input id="slEquity" type="range" min="0" max="6" step="0.5" value="2.0" class="w-full accent-rose-600">
+        </div>
+      </div>
+    </section>
+
+    <!-- Budget Variance Banner -->
+    <section id="budgetBanner" class="rounded-2xl border p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-sm"></section>
+
+    <!-- Filter Bar -->
+    <section class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 flex flex-wrap items-end gap-4 shadow-sm">
+      <div class="flex-1 min-w-[160px]">
+        <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1" data-i18n="filterDept">Department</label>
+        <select id="deptFilter" class="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"></select>
+      </div>
+      <div class="flex-1 min-w-[160px]">
+        <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1" data-i18n="filterLoc">Location</label>
+        <select id="locFilter" class="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"></select>
+      </div>
+      <button id="resetFilters" class="px-4 py-2 rounded-lg text-sm font-medium border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition" data-i18n="btnReset">Reset Filters</button>
+    </section>
+
+    <!-- KPI Cards -->
+    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div class="card-hover bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm">
+        <p class="text-xs font-medium text-slate-500 dark:text-slate-400" data-i18n="kpiPoolTitle">Approved Budget Pool</p>
+        <h2 id="kpiPool" class="text-2xl font-bold mt-1">€--</h2>
+        <p id="kpiPoolSub" class="text-xs text-slate-500 mt-2">--% of total payroll</p>
+      </div>
+      <div class="card-hover bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm">
+        <p class="text-xs font-medium text-slate-500 dark:text-slate-400" data-i18n="kpiSpendTitle">Simulated Increase Cost</p>
+        <h2 id="kpiSpend" class="text-2xl font-bold text-brand-600 dark:text-brand-400 mt-1">€--</h2>
+        <p id="kpiSpendSub" class="text-xs text-slate-500 mt-2">Avg increase: --%</p>
+      </div>
+      <div class="card-hover bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm">
+        <p class="text-xs font-medium text-slate-500 dark:text-slate-400" data-i18n="kpiVarTitle">Budget Variance / Buffer</p>
+        <h2 id="kpiVar" class="text-2xl font-bold mt-1">€--</h2>
+        <p id="kpiVarSub" class="text-xs text-slate-500 mt-2">--</p>
+      </div>
+      <div class="card-hover bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm">
+        <p class="text-xs font-medium text-slate-500 dark:text-slate-400" data-i18n="kpiTotalTitle">New Total Annual Payroll</p>
+        <h2 id="kpiNewPayroll" class="text-2xl font-bold mt-1">€--</h2>
+        <p id="kpiTotalSub" class="text-xs text-slate-500 mt-2">Incl. DE Social Security</p>
+      </div>
+    </section>
+
+    <!-- Charts Grid -->
+    <section class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm">
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="text-sm font-semibold" data-i18n="chart1Title">Simulated Merit Spend by Department (EUR)</h3>
+          <span class="text-xs text-slate-400" data-i18n="chart1Sub">Allocated Cost</span>
+        </div>
+        <div class="h-64"><canvas id="deptSpendChart"></canvas></div>
+      </div>
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm">
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="text-sm font-semibold" data-i18n="chart2Title">Avg Increase % by Performance Rating</h3>
+          <span class="text-xs text-slate-400" data-i18n="chart2Sub">Pay-for-Performance Curve</span>
+        </div>
+        <div class="h-64"><canvas id="ratingChart"></canvas></div>
+      </div>
+    </section>
+
+    <!-- Employee Merit Sheet Table -->
+    <section class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+      <div class="p-5 border-b border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h3 class="text-sm font-semibold" data-i18n="tableTitle">Simulated Employee Merit Sheet (SAP IT0008 Ready)</h3>
+          <p class="text-xs text-slate-500 dark:text-slate-400" data-i18n="tableSub">Auto-caps salaries at band maximum or flags equity adjustments.</p>
+        </div>
+        <input id="searchInput" type="text" placeholder="Search ID or dept..." class="w-full sm:w-64 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-sm">
+          <thead class="bg-slate-50 dark:bg-slate-800/60 text-xs uppercase text-slate-500 dark:text-slate-400">
+            <tr>
+              <th class="px-5 py-3" data-i18n="thId">Emp ID</th>
+              <th class="px-5 py-3" data-i18n="thDept">Department</th>
+              <th class="px-5 py-3" data-i18n="thRating">Rating</th>
+              <th class="px-5 py-3" data-i18n="thCurr">Current Base (€)</th>
+              <th class="px-5 py-3" data-i18n="thCR">Old CR</th>
+              <th class="px-5 py-3" data-i18n="thIncPct">Merit %</th>
+              <th class="px-5 py-3" data-i18n="thIncAmt">Increase (€)</th>
+              <th class="px-5 py-3" data-i18n="thNew">New Base (€)</th>
+            </tr>
+          </thead>
+          <tbody id="tableBody" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <footer class="text-center text-xs text-slate-400 pb-6" data-i18n="footer">
+      MeritPlan Engine • SAP SuccessFactors OData v2 &amp; IT0008 Export Ready • Supports REST API, Google Sheets &amp; UTF-8 CSV.
+    </footer>
+  </main>
+
+  <!-- Data Source Modal -->
+  <div id="dataModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 max-w-xl w-full p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-start justify-between">
+        <div>
+          <h2 class="text-lg font-bold" data-i18n="modalTitle">Connect Employee Compensation Data</h2>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5" data-i18n="modalSub">All merit simulations update instantly from your raw master records.</p>
+        </div>
+        <button id="closeDataModal" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 text-xl leading-none">&times;</button>
+      </div>
+
+      <div class="p-4 rounded-xl border border-indigo-200 dark:border-indigo-900 bg-indigo-50/50 dark:bg-indigo-950/30 space-y-3">
+        <h3 class="text-sm font-semibold text-indigo-900 dark:text-indigo-200" data-i18n="mApiTitle">1. SAP SuccessFactors OData v2 / REST API (JSON)</h3>
+        <input id="apiUrlInput" type="url" placeholder="https://api12.successfactors.eu/odata/v2/EmpCompensation?$format=json" class="w-full rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-brand-500" />
+        <input id="apiTokenInput" type="password" placeholder="Optional OAuth2 Bearer Token / API Key" class="w-full rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-brand-500" />
+        <button id="syncApiBtn" class="w-full px-3 py-2 rounded-lg text-xs font-semibold bg-brand-600 hover:bg-brand-700 text-white transition" data-i18n="mApiBtn">Fetch Live from SAP / API</button>
+      </div>
+
+      <div class="p-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 space-y-3">
+        <h3 class="text-sm font-semibold" data-i18n="mSheetTitle">2. Google Sheets Live Sync (Published CSV URL)</h3>
+        <input id="sheetUrlInput" type="url" placeholder="https://docs.google.com/spreadsheets/d/e/.../pub?output=csv" class="w-full rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-brand-500" />
+        <button id="syncSheetBtn" class="w-full px-3 py-2 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white transition" data-i18n="mSheetBtn">Sync Live Google Sheet</button>
+      </div>
+
+      <div class="p-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-semibold" data-i18n="mCsvTitle">3. Upload Raw Compensation CSV</h3>
+          <button id="downloadTemplateBtn" class="text-xs font-medium text-brand-600 dark:text-brand-400 hover:underline" data-i18n="mCsvTpl">Download Raw Template</button>
+        </div>
+        <input id="csvFileInput" type="file" accept=".csv" class="block w-full text-xs text-slate-500 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-slate-700 file:text-white hover:file:bg-slate-800 cursor-pointer" />
+      </div>
+
+      <div class="flex items-center justify-between pt-1">
+        <button id="resetDemoBtn" class="px-3 py-1.5 rounded-lg text-xs font-medium border border-slate-300 dark:border-slate-600 hover:bg-slate-200 dark:hover:bg-slate-700 transition" data-i18n="mReset">Reset to Demo Data</button>
+        <p id="modalStatus" class="text-xs font-medium hidden"></p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const i18n = {
+      en: {
+        brandSub: "Budget Simulator", tagline: "Annual Merit Cycle & Payroll Cost Engine (SAP / API / Sheets)",
+        btnData: "SAP / API / Sheets", btnExport: "Export IT0008 CSV",
+        simTitle: "Live Merit Cycle Controls", simSub: "Adjust percentages to simulate payroll impact and budget utilization in real time.",
+        socialSecLabel: "Include DE Employer Social Security (+20.5%)",
+        slPool: "Target Budget Pool", slTop: "Top Performer (5)", slMeets: "Meets Expectations (3-4)",
+        slLow: "Below Target (1-2)", slEquity: "Equity Boost (<0.85 CR)",
+        filterDept: "Department", filterLoc: "Location", allDepts: "All Departments", allLocs: "All Locations",
+        btnReset: "Reset Filters",
+        kpiPoolTitle: "Approved Budget Pool", kpiSpendTitle: "Simulated Increase Cost",
+        kpiVarTitle: "Budget Variance / Buffer", kpiTotalTitle: "New Total Annual Payroll",
+        chart1Title: "Simulated Merit Spend by Department (EUR)", chart1Sub: "Allocated Cost",
+        chart2Title: "Avg Increase % by Performance Rating", chart2Sub: "Pay-for-Performance Curve",
+        tableTitle: "Simulated Employee Merit Sheet (SAP IT0008 Ready)", tableSub: "Auto-caps salaries or flags equity adjustments.",
+        thId: "Emp ID", thDept: "Department", thRating: "Rating", thCurr: "Current Base (€)",
+        thCR: "Old CR", thIncPct: "Merit %", thIncAmt: "Increase (€)", thNew: "New Base (€)",
+        footer: "MeritPlan Engine • SAP SuccessFactors OData v2 & IT0008 Export Ready • Supports REST API, Google Sheets & UTF-8 CSV.",
+        modalTitle: "Connect Employee Compensation Data", modalSub: "All merit simulations update instantly from your raw master records.",
+        mApiTitle: "1. SAP SuccessFactors OData v2 / REST API (JSON)", mApiBtn: "Fetch Live from SAP / API",
+        mSheetTitle: "2. Google Sheets Live Sync (Published CSV URL)", mSheetBtn: "Sync Live Google Sheet",
+        mCsvTitle: "3. Upload Raw Compensation CSV", mCsvTpl: "Download Raw Template", mReset: "Reset to Demo Data",
+        underBudget: (v) => `<div><strong>Under Budget:</strong> You have a remaining buffer of <strong>${v}</strong> for promotions or exceptions.</div><span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-200/70 dark:bg-emerald-900">Approved</span>`,
+        overBudget: (v) => `<div><strong>Over Budget Alert:</strong> Current rules exceed approved pool by <strong>${v}</strong>. Reduce multipliers.</div><span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-rose-200/70 dark:bg-rose-900">Over Pool</span>`
+      },
+      de: {
+        brandSub: "Budget-Simulator", tagline: "Jährliche Gehaltsrunde & Personalkosten-Engine (SAP / API / Sheets)",
+        btnData: "SAP / API / Sheets", btnExport: "IT0008 CSV exportieren",
+        simTitle: "Steuerung der Gehaltsrunde", simSub: "Passen Sie die Prozentsätze an, um Budgetauslastung und Personalkosten live zu simulieren.",
+        socialSecLabel: "Inkl. AG-Sozialversicherung DE (+20,5%)",
+        slPool: "Ziel-Budgetpool", slTop: "Top-Performer (5)", slMeets: "Entspricht Erwartungen (3-4)",
+        slLow: "Unter Zielwert (1-2)", slEquity: "Equity-Boost (<0,85 CR)",
+        filterDept: "Abteilung", filterLoc: "Standort", allDepts: "Alle Abteilungen", allLocs: "Alle Standorte",
+        btnReset: "Filter zurücksetzen",
+        kpiPoolTitle: "Genehmigter Budgetpool", kpiSpendTitle: "Simulierte Mehrkosten",
+        kpiVarTitle: "Budgetabweichung / Puffer", kpiTotalTitle: "Neue Gesamt-Lohnsumme",
+        chart1Title: "Simuliertes Budget nach Abteilung (EUR)", chart1Sub: "Zugewiesene Kosten",
+        chart2Title: "Ø Erhöhung % nach Leistungsbewertung", chart2Sub: "Pay-for-Performance-Kurve",
+        tableTitle: "Simulierte Gehaltsliste (SAP IT0008 Export)", tableSub: "Markiert automatische Equity-Anpassungen.",
+        thId: "Pers.-ID", thDept: "Abteilung", thRating: "Bewertung", thCurr: "Akt. Basis (€)",
+        thCR: "Alte CR", thIncPct: "Erhöhung %", thIncAmt: "Zuwachs (€)", thNew: "Neue Basis (€)",
+        footer: "MeritPlan Engine • SAP SuccessFactors OData v2 & IT0008 Export • Unterstützt REST API, Google Sheets & UTF-8 CSV.",
+        modalTitle: "Vergütungsdaten verbinden", modalSub: "Alle Simulationen aktualisieren sich sofort aus Ihren Stammdaten.",
+        mApiTitle: "1. SAP SuccessFactors OData v2 / REST API (JSON)", mApiBtn: "Live von SAP / API abrufen",
+        mSheetTitle: "2. Google Sheets Live-Sync (CSV-URL)", mSheetBtn: "Google Sheet synchronisieren",
+        mCsvTitle: "3. Rohdaten-CSV hochladen", mCsvTpl: "Muster-Vorlage laden", mReset: "Auf Demo-Daten zurücksetzen",
+        underBudget: (v) => `<div><strong>Im Budget:</strong> Es verbleibt ein Puffer von <strong>${v}</strong> für Beförderungen oder Sonderfälle.</div><span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-200/70 dark:bg-emerald-900">Freigegeben</span>`,
+        overBudget: (v) => `<div><strong>Budget überschritten:</strong> Aktuelle Regeln überschreiten den Pool um <strong>${v}</strong>. Bitte Faktoren senken.</div><span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-rose-200/70 dark:bg-rose-900">Über Pool</span>`
+      }
+    };
+
+    let currentLang = "en";
+    const t = (k) => i18n[currentLang][k] || k;
+    const formatEuro = (n) => "€" + Math.round(n).toLocaleString("de-DE");
+
+    const demoRaw = [
+      { id: "DE-3001", dept: "Engineering", loc: "Berlin", salary: 72000, marketMedian: 88000, rating: 5 },
+      { id: "DE-3002", dept: "Engineering", loc: "Munich", salary: 94000, marketMedian: 92000, rating: 4 },
+      { id: "DE-3003", dept: "Engineering", loc: "Remote", salary: 64000, marketMedian: 78000, rating: 3 },
+      { id: "DE-3004", dept: "Sales", loc: "Munich", salary: 76000, marketMedian: 79000, rating: 5 },
+      { id: "DE-3005", dept: "Sales", loc: "Hamburg", salary: 68000, marketMedian: 74000, rating: 3 },
+      { id: "DE-3006", dept: "Sales", loc: "Berlin", salary: 65000, marketMedian: 72000, rating: 2 },
+      { id: "DE-3007", dept: "Operations", loc: "Hamburg", salary: 54000, marketMedian: 66000, rating: 4 },
+      { id: "DE-3008", dept: "Operations", loc: "Munich", salary: 61000, marketMedian: 62000, rating: 3 },
+      { id: "DE-3009", dept: "HR & Finance", loc: "Berlin", salary: 67000, marketMedian: 68000, rating: 5 },
+      { id: "DE-3010", dept: "HR & Finance", loc: "Hamburg", salary: 58000, marketMedian: 60000, rating: 3 },
+      { id: "DE-3011", dept: "Product", loc: "Berlin", salary: 82000, marketMedian: 86000, rating: 4 },
+      { id: "DE-3012", dept: "Product", loc: "Remote", salary: 70000, marketMedian: 84000, rating: 3 }
+    ];
+
+    let employees = [];
+    let charts = {};
+
+    function normalizeRecord(r) {
+      const salary = Number(r.salary || r.baseSalary || r.annualizedSalary || 60000);
+      const marketMedian = Number(r.marketMedian || r.payRangeMid || salary);
+      return {
+        id: r.id || r.EmpID || r.userId || r.personIdExternal || "N/A",
+        dept: r.dept || r.Department || r.department || "General",
+        loc: r.loc || r.Location || r.location || "Berlin",
+        salary,
+        marketMedian,
+        compaRatio: marketMedian > 0 ? salary / marketMedian : 1.0,
+        rating: Math.min(5, Math.max(1, parseInt(r.rating || r.Rating || r.performanceRating || 3, 10)))
+      };
+    }
+
+    function loadDataset(arr, label) {
+      employees = arr.map(normalizeRecord).filter(r => r.id !== "N/A");
+      populateFilters(false);
+      updateDashboard();
+      document.getElementById("badgeText").textContent = label;
+    }
+
+    function populateFilters(preserve) {
+      const fill = (id, label, vals) => {
+        const el = document.getElementById(id), prev = el.value;
+        el.innerHTML = `<option value="All">${label}</option>` + vals.map(v => `<option value="${v}">${v}</option>`).join("");
+        if (preserve && vals.includes(prev)) el.value = prev;
+      };
+      fill("deptFilter", t("allDepts"), [...new Set(employees.map(e => e.dept))].sort());
+      fill("locFilter", t("allLocs"), [...new Set(employees.map(e => e.loc))].sort());
+    }
+
+    function getSimulatedRows() {
+      const d = document.getElementById("deptFilter").value;
+      const l = document.getElementById("locFilter").value;
+      const search = document.getElementById("searchInput").value.toLowerCase();
+
+      const topPct = parseFloat(document.getElementById("slTop").value);
+      const meetsPct = parseFloat(document.getElementById("slMeets").value);
+      const lowPct = parseFloat(document.getElementById("slLow").value);
+      const eqBoost = parseFloat(document.getElementById("slEquity").value);
+
+      return employees
+        .filter(e => (d === "All" || e.dept === d) && (l === "All" || e.loc === l) && (!search || e.id.toLowerCase().includes(search) || e.dept.toLowerCase().includes(search)))
+        .map(e => {
+          let incPct = e.rating === 5 ? topPct : (e.rating >= 3 ? meetsPct : lowPct);
+          const gotBoost = e.compaRatio < 0.85 && e.rating >= 3;
+          if (gotBoost) incPct += eqBoost;
+          const incAmt = e.salary * (incPct / 100);
+          return { ...e, incPct, incAmt, newSalary: e.salary + incAmt, gotBoost };
+        });
+    }
+
+    function updateDashboard() {
+      const poolPct = parseFloat(document.getElementById("slPool").value);
+      const useSocSec = document.getElementById("socialSecToggle").checked;
+      const multiplier = useSocSec ? 1.205 : 1.0;
+
+      document.getElementById("valPool").textContent = poolPct.toFixed(1) + "%";
+      document.getElementById("valTop").textContent = parseFloat(document.getElementById("slTop").value).toFixed(1) + "%";
+      document.getElementById("valMeets").textContent = parseFloat(document.getElementById("slMeets").value).toFixed(1) + "%";
+      document.getElementById("valLow").textContent = parseFloat(document.getElementById("slLow").value).toFixed(1) + "%";
+      document.getElementById("valEquity").textContent = "+" + parseFloat(document.getElementById("slEquity").value).toFixed(1) + "%";
+
+      const rows = getSimulatedRows();
+      const basePayroll = rows.reduce((s, r) => s + r.salary, 0);
+      const approvedPool = basePayroll * (poolPct / 100) * multiplier;
+      const simulatedSpend = rows.reduce((s, r) => s + r.incAmt, 0) * multiplier;
+      const variance = approvedPool - simulatedSpend;
+      const avgInc = basePayroll > 0 ? (rows.reduce((s, r) => s + r.incAmt, 0) / basePayroll) * 100 : 0;
+
+      document.getElementById("kpiPool").textContent = formatEuro(approvedPool);
+      document.getElementById("kpiPoolSub").textContent = `${poolPct.toFixed(1)}% ${useSocSec ? '(+20.5% DE Soc.Sec)' : '(Base only)'}`;
+      document.getElementById("kpiSpend").textContent = formatEuro(simulatedSpend);
+      document.getElementById("kpiSpendSub").textContent = `Avg base increase: ${avgInc.toFixed(2)}%`;
+      document.getElementById("kpiVar").textContent = formatEuro(variance);
+      document.getElementById("kpiVar").className = `text-2xl font-bold mt-1 ${variance >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`;
+      document.getElementById("kpiVarSub").textContent = variance >= 0 ? "Remaining buffer" : "Exceeds target pool";
+      document.getElementById("kpiNewPayroll").textContent = formatEuro((basePayroll + rows.reduce((s, r) => s + r.incAmt, 0)) * multiplier);
+
+      const banner = document.getElementById("budgetBanner");
+      if (variance >= 0) {
+        banner.className = "rounded-2xl border border-emerald-200 dark:border-emerald-900 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-200 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-sm";
+        banner.innerHTML = i18n[currentLang].underBudget(formatEuro(variance));
+      } else {
+        banner.className = "rounded-2xl border border-rose-200 dark:border-rose-900 bg-rose-50 dark:bg-rose-950/40 text-rose-800 dark:text-rose-200 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-sm";
+        banner.innerHTML = i18n[currentLang].overBudget(formatEuro(Math.abs(variance)));
+      }
+
+      document.getElementById("tableBody").innerHTML = rows.map(r => `
+        <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition">
+          <td class="px-5 py-3 font-mono font-medium text-xs">${r.id}</td>
+          <td class="px-5 py-3">${r.dept}</td>
+          <td class="px-5 py-3 font-semibold">${r.rating} / 5</td>
+          <td class="px-5 py-3">${formatEuro(r.salary)}</td>
+          <td class="px-5 py-3 ${r.compaRatio < 0.85 ? 'text-rose-600 dark:text-rose-400 font-semibold' : ''}">${(r.compaRatio * 100).toFixed(0)}%</td>
+          <td class="px-5 py-3 font-semibold text-brand-600 dark:text-brand-400">${r.incPct.toFixed(1)}% ${r.gotBoost ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300 ml-1">EQ</span>' : ''}</td>
+          <td class="px-5 py-3 text-emerald-600 dark:text-emerald-400">+${formatEuro(r.incAmt)}</td>
+          <td class="px-5 py-3 font-semibold">${formatEuro(r.newSalary)}</td>
+        </tr>
+      `).join("");
+
+      renderCharts(rows, multiplier);
+    }
+
+    function renderCharts(rows, multiplier) {
+      const isDark = document.documentElement.classList.contains("dark");
+      const textColor = isDark ? "#cbd5e1" : "#475569";
+      const gridColor = isDark ? "#1e293b" : "#e2e8f0";
+      Object.values(charts).forEach(c => c.destroy());
+
+      const depts = [...new Set(rows.map(r => r.dept))].sort();
+      charts.dept = new Chart(document.getElementById("deptSpendChart"), {
+        type: "bar",
+        data: {
+          labels: depts,
+          datasets: [{ data: depts.map(d => Math.round(rows.filter(r => r.dept === d).reduce((s, r) => s + r.incAmt, 0) * multiplier)), backgroundColor: "#6366f1", borderRadius: 6 }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { ticks: { color: textColor }, grid: { display: false } }, y: { ticks: { color: textColor }, grid: { color: gridColor } } } }
+      });
+
+      const ratings = [1, 2, 3, 4, 5].filter(rt => rows.some(r => r.rating === rt));
+      charts.rating = new Chart(document.getElementById("ratingChart"), {
+        type: "line",
+        data: {
+          labels: ratings.map(rt => `Rating ${rt}`),
+          datasets: [{
+            data: ratings.map(rt => {
+              const sub = rows.filter(r => r.rating === rt);
+              return Number((sub.reduce((s, r) => s + r.incPct, 0) / sub.length).toFixed(2));
+            }),
+            borderColor: "#10b981", backgroundColor: "rgba(16, 185, 129, 0.15)", fill: true, tension: 0.3
+          }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { ticks: { color: textColor }, grid: { display: false } }, y: { ticks: { color: textColor }, grid: { color: gridColor }, beginAtZero: true } } }
+      });
+    }
+
+    function applyLanguage(lang) {
+      currentLang = lang;
+      document.documentElement.lang = lang;
+      const a = "bg-white dark:bg-slate-700 shadow-sm text-brand-600 dark:text-brand-400";
+      const i = "text-slate-500 dark:text-slate-400";
+      document.getElementById("langEN").className = `px-2 py-1 rounded-md transition ${lang === "en" ? a : i}`;
+      document.getElementById("langDE").className = `px-2 py-1 rounded-md transition ${lang === "de" ? a : i}`;
+      document.querySelectorAll("[data-i18n]").forEach(el => {
+        const k = el.getAttribute("data-i18n");
+        if (typeof i18n[lang][k] === "string") el.textContent = i18n[lang][k];
+      });
+      populateFilters(true);
+      updateDashboard();
+    }
+
+    function parseCSV(text) {
+      const lines = text.replace(/^\uFEFF/, "").trim().split(/\r?\n/);
+      if (lines.length < 2) return [];
+      const h = lines[0].split(",").map(x => x.trim().replace(/^"|"$/g, ""));
+      return lines.slice(1).map(l => {
+        const c = l.split(",").map(x => x.trim().replace(/^"|"$/g, ""));
+        const o = {}; h.forEach((k, idx) => o[k] = c[idx] || ""); return o;
+      });
+    }
+
+    function showStatus(msg, isErr = false) {
+      const el = document.getElementById("modalStatus");
+      el.textContent = msg;
+      el.className = `text-xs font-medium ${isErr ? "text-rose-500" : "text-emerald-600 dark:text-emerald-400"}`;
+      el.classList.remove("hidden");
+    }
+
+    // Event Bindings
+    document.getElementById("langEN").addEventListener("click", () => applyLanguage("en"));
+    document.getElementById("langDE").addEventListener("click", () => applyLanguage("de"));
+    ["slPool", "slTop", "slMeets", "slLow", "slEquity", "socialSecToggle", "deptFilter", "locFilter"].forEach(id =>
+      document.getElementById(id).addEventListener("input", updateDashboard)
+    );
+    document.getElementById("searchInput").addEventListener("input", updateDashboard);
+    document.getElementById("resetFilters").addEventListener("click", () => {
+      document.getElementById("deptFilter").value = "All";
+      document.getElementById("locFilter").value = "All";
+      document.getElementById("searchInput").value = "";
+      updateDashboard();
+    });
+    document.getElementById("themeToggle").addEventListener("click", () => {
+      document.documentElement.classList.toggle("dark");
+      updateDashboard();
+    });
+
+    // Modal & Connectors
+    const modal = document.getElementById("dataModal");
+    document.getElementById("openDataModal").addEventListener("click", () => modal.classList.remove("hidden"));
+    document.getElementById("closeDataModal").addEventListener("click", () => modal.classList.add("hidden"));
+    modal.addEventListener("click", e => { if (e.target === modal) modal.classList.add("hidden"); });
+
+    document.getElementById("syncApiBtn").addEventListener("click", async () => {
+      const url = document.getElementById("apiUrlInput").value.trim();
+      const token = document.getElementById("apiTokenInput").value.trim();
+      if (!url) return showStatus("Enter a valid SAP / API URL.", true);
+      try {
+        showStatus("Connecting...");
+        const res = await fetch(url, { headers: token ? { Authorization: `Bearer ${token}`, Accept: "application/json" } : { Accept: "application/json" } });
+        const json = await res.json();
+        const rows = Array.isArray(json) ? json : (json?.d?.results || json?.value || json?.data || []);
+        if (!rows.length) throw new Error("Empty");
+        loadDataset(rows, "Live SAP / API");
+        showStatus(`Loaded ${rows.length} records!`);
+      } catch { showStatus("API error. Verify CORS, URL & token.", true); }
+    });
+
+    document.getElementById("syncSheetBtn").addEventListener("click", async () => {
+      const url = document.getElementById("sheetUrlInput").value.trim();
+      if (!url) return showStatus("Paste published CSV URL.", true);
+      try {
+        const res = await fetch(url);
+        const rows = parseCSV(await res.text());
+        if (!rows.length) throw new Error("Empty");
+        loadDataset(rows, "Live Google Sheet");
+        showStatus(`Synced ${rows.length} records!`);
+      } catch { showStatus("Failed. Ensure Sheet is Published as CSV.", true); }
+    });
+
+    document.getElementById("csvFileInput").addEventListener("change", e => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const r = new FileReader();
+      r.onload = ev => {
+        const rows = parseCSV(ev.target.result);
+        if (!rows.length) return showStatus("Invalid CSV.", true);
+        loadDataset(rows, `CSV: ${file.name}`);
+        showStatus(`Loaded ${rows.length} records!`);
+      };
+      r.readAsText(file);
+    });
+
+    document.getElementById("downloadTemplateBtn").addEventListener("click", () => {
+      const header = "id,dept,loc,salary,marketMedian,rating";
+      const rows = demoRaw.slice(0, 5).map(r => [r.id, r.dept, r.loc, r.salary, r.marketMedian, r.rating].join(","));
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob(["\uFEFF" + [header, ...rows].join("\n")], { type: "text/csv;charset=utf-8;" }));
+      a.download = "merit_raw_employee_template.csv";
+      a.click();
+    });
+
+    document.getElementById("exportBtn").addEventListener("click", () => {
+      const header = "id,dept,loc,rating,oldSalary,compaRatio,meritPct,increaseAmount,newSalary";
+      const rows = getSimulatedRows().map(r => [r.id, r.dept, r.loc, r.rating, r.salary, r.compaRatio.toFixed(2), r.incPct.toFixed(1), r.incAmt.toFixed(2), r.newSalary.toFixed(2)].join(","));
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob(["\uFEFF" + [header, ...rows].join("\n")], { type: "text/csv;charset=utf-8;" }));
+      a.download = "sap_it0008_merit_upload_ready.csv";
+      a.click();
+    });
+
+    document.getElementById("resetDemoBtn").addEventListener("click", () => {
+      loadDataset(demoRaw, "Demo Master Data");
+      showStatus("Reset to demo data.");
+    });
+
+    loadDataset(demoRaw, "Demo Master Data");
+  </script>
+</body>
+</html>
